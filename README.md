@@ -34,8 +34,5 @@ pip install -r requirements.txt
 python src/etl.py
 python src/charts.py
 python src/model.py
-```
-Sıra vacibdir: `etl.py` təmiz datanı yaradır, digər ikisi onu oxuyur.
 
-## Qeyd
-Kod və dashboard AI köməkçisi (Claude) ilə birgə hazırlanıb.
+
