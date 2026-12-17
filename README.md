@@ -1,5 +1,6 @@
 # Employee Attrition Analysis
 
+Dashboard: https://vfarida2.github.io/employee-attrition-analysis/
 İşçilərin işdən çıxma (attrition) analizi: data təmizləmə, EDA, ML modeli və interaktiv dashboard.
 
 ## Dataset
