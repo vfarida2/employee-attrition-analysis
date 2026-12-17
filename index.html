@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="az"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Employee Attrition Dashboard</title>
+<meta name="claude:search" content="İşçilərin işdən çıxma (attrition) göstəricilərini göstərən interaktiv dashboard. Departament və maaş qrupu üzrə filtr etmək, iş məmnuniyyəti, maaş və performans qrafiklərinə baxmaq və ML modelinin nəticələrini görmək olar. HR analitikası paneli kimi görünür, açıq və tünd rejimi var.">
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#F2F5F8;--card:#fff;--ink:#14212E;--mut:#5B6B7B;--line:#DCE3EA;--bar:#6F8CA8;--hi:#B42318;--ref:#14212E;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0F1720;--card:#18232F;--ink:#E8EEF4;--mut:#93A4B5;--line:#2A3846;--bar:#6F8CA8;--hi:#F0766B;--ref:#E8EEF4;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0F1720;--card:#18232F;--ink:#E8EEF4;--mut:#93A4B5;--line:#2A3846;--bar:#6F8CA8;--hi:#F0766B;--ref:#E8EEF4;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Source Sans 3",system-ui,sans-serif;font-size:16px;line-height:1.45}
+main{max-width:1180px;margin:0 auto;padding:24px 20px 48px}
+h1{font-size:28px;margin:0 0 4px}h2{font-size:18px;margin:0 0 4px}
+.sub{color:var(--mut);margin:0 0 20px}
+.filters{display:flex;flex-wrap:wrap;gap:16px;margin-bottom:20px}
+label{display:flex;flex-direction:column;font-size:14px;color:var(--mut);gap:4px}
+select{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 12px;min-width:200px}
+select:focus-visible{outline:2px solid var(--hi);outline-offset:2px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+.kpi b{display:block;font-size:30px;line-height:1.1;font-weight:700}
+.kpi span{color:var(--mut);font-size:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:16px;margin-bottom:16px}
+.note{color:var(--mut);font-size:14px;margin:0 0 12px}
+.r{display:grid;grid-template-columns:minmax(90px,130px) 1fr 92px;align-items:center;gap:10px;margin:7px 0;font-size:15px}
+.r.on .l{font-weight:700}
+.t{position:relative;height:20px;background:var(--bg);border-radius:4px}
+.b{height:100%;background:var(--bar);border-radius:4px}.b.hi{background:var(--hi)}
+.m{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ref);opacity:.7}
+.v{text-align:right;font-variant-numeric:tabular-nums;color:var(--mut);font-size:14px}
+#warn{color:var(--hi);font-size:14px;margin:0 0 12px;min-height:20px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+td,th{border:1px solid var(--line);padding:8px 10px;text-align:center}
+.ml{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.ml .kpi b{font-size:26px}
+footer{color:var(--mut);font-size:14px;margin-top:20px}
+</style></head><body><main>
+<h1>Employee Attrition Dashboard</h1>
+<p class="sub">1988 işçi üzrə işdən çıxma analizi. Filtrləri dəyişin, bütün göstəricilər yenilənir.</p>
+<div class="filters">
+<label>Departament<select id="fd"></select></label>
+<label>Maaş qrupu<select id="fb"></select></label>
+</div>
+<div class="kpis" id="kpis"></div>
+<p id="warn"></p>
+<div class="grid">
+<section class="card"><h2>İş məmnuniyyəti üzrə attrition</h2><p class="note">Şaquli xətt seçilmiş qrupun ümumi ortasıdır. Qırmızı zolaq ortadan xeyli yüksəkdir.</p><div id="c1"></div></section>
+<section class="card"><h2>Departament üzrə attrition</h2><p class="note">Maaş qrupu filtri tətbiq olunur. Seçilmiş departament qalın yazılıb.</p><div id="c2"></div></section>
+<section class="card"><h2>Maaş qrupu üzrə attrition</h2><p class="note">Low ən aşağı 25%, High ən yüksək 25% maaşdır.</p><div id="c3"></div></section>
+<section class="card"><h2>Departament üzrə orta maaş (AZN)</h2><p class="note">Maaş qrupu filtri tətbiq olunur.</p><div id="c4"></div></section>
+</div>
+<section class="card"><h2>ML modeli: işdən çıxma proqnozu</h2>
+<p class="note">Logistic Regression, 5 giriş sütunu. Bu hissə filtrlərdən asılı deyil.</p>
+<div class="ml">
+<div class="kpi"><b>0.61</b><span>ROC-AUC (5-qat cross-validation), tək test bölgüsündə 0.67</span></div>
+<div class="kpi"><b>70%</b><span>Recall: 44 gedəndən 31-i tapıldı</span></div>
+<div class="kpi"><b>16%</b><span>Precision: “gedəcək” deyilən 193 nəfərdən 31-i doğrudur</span></div>
+</div>
+<div class="grid" style="margin:16px 0 0">
+<div><h2>Confusion matrix (test, 393 işçi)</h2><table><tr><th></th><th>Model: No</th><th>Model: Yes</th></tr><tr><th>Əslində No</th><td>187</td><td>162</td></tr><tr><th>Əslində Yes</th><td>13</td><td>31</td></tr></table></div>
+<div><h2>Sütunların təsiri (model çəkisi)</h2><p class="note">Mənfi çəki attrition-u azaldır.</p><div id="c5"></div></div>
+</div></section>
+<footer>Dataset sintetikdir, nəticələr öyrənmə məqsədlidir. Qrafiklər korrelyasiyanı göstərir, səbəb-nəticəni yox.</footer>
+</main>
+<script>
+const D=[{"d":"Customer Support","s":1,"b":"Low","n":2,"k":2,"y":1,"sal":1834,"perf":7},{"d":"Customer Support","s":1,"b":"Mid-High","n":2,"k":2,"y":1,"sal":4100,"perf":5},{"d":"Customer Support","s":2,"b":"Low","n":21,"k":20,"y":4,"sal":26673,"perf":70},{"d":"Customer Support","s":2,"b":"Mid-High","n":2,"k":2,"y":0,"sal":4064,"perf":7},{"d":"Customer Support","s":2,"b":"Mid-Low","n":9,"k":9,"y":5,"sal":16030,"perf":31},{"d":"Customer Support","s":3,"b":"Low","n":55,"k":55,"y":2,"sal":71963,"perf":177},{"d":"Customer Support","s":3,"b":"Mid-High","n":9,"k":9,"y":0,"sal":19302,"perf":28},{"d":"Customer Support","s":3,"b":"Mid-Low","n":20,"k":20,"y":1,"sal":35720,"perf":65},{"d":"Customer Support","s":4,"b":"Low","n":36,"k":36,"y":5,"sal":43358,"perf":123},{"d":"Customer Support","s":4,"b":"Mid-High","n":7,"k":7,"y":1,"sal":14948,"perf":22},{"d":"Customer Support","s":4,"b":"Mid-Low","n":19,"k":19,"y":0,"sal":33973,"perf":66},{"d":"Customer Support","s":5,"b":"Low","n":15,"k":15,"y":0,"sal":19592,"perf":46},{"d":"Customer Support","s":5,"b":"Mid-High","n":1,"k":1,"y":0,"sal":2025,"perf":3},{"d":"Customer Support","s":5,"b":"Mid-Low","n":7,"k":7,"y":0,"sal":12512,"perf":25},{"d":"Finance","s":1,"b":"High","n":3,"k":3,"y":0,"sal":10008,"perf":11},{"d":"Finance","s":1,"b":"Mid-High","n":1,"k":1,"y":0,"sal":2002,"perf":3},{"d":"Finance","s":1,"b":"Mid-Low","n":1,"k":1,"y":1,"sal":1712,"perf":3},{"d":"Finance","s":2,"b":"High","n":18,"k":17,"y":5,"sal":54387,"perf":58},{"d":"Finance","s":2,"b":"Low","n":3,"k":3,"y":0,"sal":4470,"perf":11},{"d":"Finance","s":2,"b":"Mid-High","n":12,"k":11,"y":4,"sal":27351,"perf":42},{"d":"Finance","s":2,"b":"Mid-Low","n":10,"k":10,"y":3,"sal":18716,"perf":32},{"d":"Finance","s":3,"b":"High","n":41,"k":41,"y":1,"sal":120942,"perf":141},{"d":"Finance","s":3,"b":"Low","n":5,"k":5,"y":0,"sal":7681,"perf":12},{"d":"Finance","s":3,"b":"Mid-High","n":23,"k":21,"y":3,"sal":51942,"perf":73},{"d":"Finance","s":3,"b":"Mid-Low","n":21,"k":21,"y":0,"sal":38863,"perf":67},{"d":"Finance","s":4,"b":"High","n":28,"k":28,"y":1,"sal":81403,"perf":95},{"d":"Finance","s":4,"b":"Low","n":6,"k":5,"y":2,"sal":7855,"perf":16},{"d":"Finance","s":4,"b":"Mid-High","n":16,"k":16,"y":0,"sal":36040,"perf":51},{"d":"Finance","s":4,"b":"Mid-Low","n":10,"k":10,"y":1,"sal":18696,"perf":31},{"d":"Finance","s":5,"b":"High","n":14,"k":14,"y":1,"sal":40788,"perf":48},{"d":"Finance","s":5,"b":"Low","n":6,"k":6,"y":1,"sal":8523,"perf":21},{"d":"Finance","s":5,"b":"Mid-High","n":7,"k":5,"y":1,"sal":15197,"perf":19},{"d":"Finance","s":5,"b":"Mid-Low","n":3,"k":3,"y":0,"sal":5790,"perf":11},{"d":"HR","s":1,"b":"Low","n":3,"k":3,"y":1,"sal":4222,"perf":9},{"d":"HR","s":1,"b":"Mid-High","n":1,"k":1,"y":1,"sal":2067,"perf":4},{"d":"HR","s":1,"b":"Mid-Low","n":3,"k":3,"y":2,"sal":5773,"perf":12},{"d":"HR","s":2,"b":"Low","n":12,"k":12,"y":3,"sal":16591,"perf":43},{"d":"HR","s":2,"b":"Mid-High","n":2,"k":2,"y":1,"sal":4672,"perf":7},{"d":"HR","s":2,"b":"Mid-Low","n":4,"k":4,"y":2,"sal":7224,"perf":11},{"d":"HR","s":3,"b":"High","n":3,"k":3,"y":0,"sal":7696,"perf":10},{"d":"HR","s":3,"b":"Low","n":23,"k":23,"y":2,"sal":30421,"perf":73},{"d":"HR","s":3,"b":"Mid-High","n":8,"k":8,"y":1,"sal":17725,"perf":22},{"d":"HR","s":3,"b":"Mid-Low","n":23,"k":23,"y":3,"sal":42505,"perf":72},{"d":"HR","s":4,"b":"High","n":4,"k":4,"y":0,"sal":10079,"perf":11},{"d":"HR","s":4,"b":"Low","n":13,"k":13,"y":0,"sal":13973,"perf":46},{"d":"HR","s":4,"b":"Mid-High","n":11,"k":11,"y":0,"sal":24401,"perf":36},{"d":"HR","s":4,"b":"Mid-Low","n":14,"k":14,"y":1,"sal":24899,"perf":42},{"d":"HR","s":5,"b":"High","n":1,"k":1,"y":0,"sal":2503,"perf":5},{"d":"HR","s":5,"b":"Low","n":5,"k":5,"y":2,"sal":7176,"perf":17},{"d":"HR","s":5,"b":"Mid-High","n":2,"k":2,"y":0,"sal":4749,"perf":8},{"d":"HR","s":5,"b":"Mid-Low","n":8,"k":8,"y":0,"sal":14756,"perf":28},{"d":"IT","s":1,"b":"High","n":7,"k":7,"y":1,"sal":22218,"perf":24},{"d":"IT","s":1,"b":"Mid-Low","n":2,"k":2,"y":0,"sal":3963,"perf":6},{"d":"IT","s":2,"b":"High","n":24,"k":23,"y":6,"sal":72960,"perf":69},{"d":"IT","s":2,"b":"Low","n":4,"k":4,"y":1,"sal":5126,"perf":12},{"d":"IT","s":2,"b":"Mid-High","n":8,"k":7,"y":0,"sal":18106,"perf":27},{"d":"IT","s":2,"b":"Mid-Low","n":9,"k":9,"y":3,"sal":17186,"perf":27},{"d":"IT","s":3,"b":"High","n":109,"k":106,"y":13,"sal":342194,"perf":359},{"d":"IT","s":3,"b":"Low","n":8,"k":8,"y":1,"sal":10746,"perf":27},{"d":"IT","s":3,"b":"Mid-High","n":23,"k":23,"y":4,"sal":52561,"perf":75},{"d":"IT","s":3,"b":"Mid-Low","n":22,"k":22,"y":1,"sal":41512,"perf":69},{"d":"IT","s":4,"b":"High","n":83,"k":83,"y":6,"sal":260167,"perf":269},{"d":"IT","s":4,"b":"Low","n":6,"k":6,"y":1,"sal":7753,"perf":19},{"d":"IT","s":4,"b":"Mid-High","n":18,"k":18,"y":3,"sal":40527,"perf":59},{"d":"IT","s":4,"b":"Mid-Low","n":11,"k":11,"y":1,"sal":20656,"perf":34},{"d":"IT","s":5,"b":"High","n":33,"k":33,"y":5,"sal":105148,"perf":104},{"d":"IT","s":5,"b":"Low","n":3,"k":3,"y":0,"sal":3938,"perf":7},{"d":"IT","s":5,"b":"Mid-High","n":6,"k":6,"y":0,"sal":13219,"perf":22},{"d":"IT","s":5,"b":"Mid-Low","n":3,"k":3,"y":0,"sal":5849,"perf":8},{"d":"Marketing","s":1,"b":"Low","n":1,"k":1,"y":0,"sal":1305,"perf":2},{"d":"Marketing","s":1,"b":"Mid-High","n":1,"k":1,"y":1,"sal":2120,"perf":3},{"d":"Marketing","s":2,"b":"High","n":6,"k":6,"y":1,"sal":16078,"perf":22},{"d":"Marketing","s":2,"b":"Low","n":11,"k":11,"y":2,"sal":14432,"perf":34},{"d":"Marketing","s":2,"b":"Mid-High","n":12,"k":10,"y":2,"sal":27157,"perf":41},{"d":"Marketing","s":2,"b":"Mid-Low","n":13,"k":13,"y":1,"sal":24129,"perf":40},{"d":"Marketing","s":3,"b":"High","n":22,"k":22,"y":1,"sal":60811,"perf":70},{"d":"Marketing","s":3,"b":"Low","n":18,"k":18,"y":4,"sal":25254,"perf":64},{"d":"Marketing","s":3,"b":"Mid-High","n":24,"k":23,"y":1,"sal":53203,"perf":73},{"d":"Marketing","s":3,"b":"Mid-Low","n":24,"k":24,"y":0,"sal":43573,"perf":76},{"d":"Marketing","s":4,"b":"High","n":7,"k":7,"y":3,"sal":19722,"perf":23},{"d":"Marketing","s":4,"b":"Low","n":11,"k":11,"y":1,"sal":14901,"perf":38},{"d":"Marketing","s":4,"b":"Mid-High","n":25,"k":25,"y":1,"sal":55731,"perf":81},{"d":"Marketing","s":4,"b":"Mid-Low","n":15,"k":15,"y":1,"sal":28077,"perf":47},{"d":"Marketing","s":5,"b":"High","n":6,"k":6,"y":0,"sal":16100,"perf":21},{"d":"Marketing","s":5,"b":"Low","n":5,"k":5,"y":1,"sal":6759,"perf":17},{"d":"Marketing","s":5,"b":"Mid-High","n":4,"k":4,"y":1,"sal":8714,"perf":12},{"d":"Marketing","s":5,"b":"Mid-Low","n":10,"k":10,"y":0,"sal":18735,"perf":30},{"d":"Operations","s":1,"b":"Low","n":3,"k":3,"y":0,"sal":3860,"perf":9},{"d":"Operations","s":1,"b":"Mid-High","n":3,"k":3,"y":0,"sal":6585,"perf":6},{"d":"Operations","s":1,"b":"Mid-Low","n":2,"k":2,"y":1,"sal":3606,"perf":6},{"d":"Operations","s":2,"b":"High","n":4,"k":4,"y":1,"sal":10289,"perf":14},{"d":"Operations","s":2,"b":"Low","n":17,"k":17,"y":5,"sal":24005,"perf":51},{"d":"Operations","s":2,"b":"Mid-High","n":17,"k":17,"y":3,"sal":37274,"perf":56},{"d":"Operations","s":2,"b":"Mid-Low","n":17,"k":17,"y":4,"sal":30991,"perf":56},{"d":"Operations","s":3,"b":"High","n":7,"k":6,"y":2,"sal":18647,"perf":22},{"d":"Operations","s":3,"b":"Low","n":36,"k":36,"y":5,"sal":47384,"perf":115},{"d":"Operations","s":3,"b":"Mid-High","n":33,"k":33,"y":2,"sal":73190,"perf":114},{"d":"Operations","s":3,"b":"Mid-Low","n":33,"k":33,"y":1,"sal":60820,"perf":105},{"d":"Operations","s":4,"b":"High","n":7,"k":7,"y":0,"sal":18957,"perf":24},{"d":"Operations","s":4,"b":"Low","n":30,"k":30,"y":5,"sal":38324,"perf":97},{"d":"Operations","s":4,"b":"Mid-High","n":31,"k":31,"y":4,"sal":68695,"perf":97},{"d":"Operations","s":4,"b":"Mid-Low","n":47,"k":47,"y":4,"sal":85216,"perf":150},{"d":"Operations","s":5,"b":"High","n":6,"k":6,"y":1,"sal":16363,"perf":18},{"d":"Operations","s":5,"b":"Low","n":21,"k":21,"y":0,"sal":27120,"perf":69},{"d":"Operations","s":5,"b":"Mid-High","n":11,"k":11,"y":1,"sal":23758,"perf":34},{"d":"Operations","s":5,"b":"Mid-Low","n":29,"k":29,"y":3,"sal":52401,"perf":94},{"d":"Sales","s":1,"b":"Low","n":3,"k":3,"y":0,"sal":2874,"perf":10},{"d":"Sales","s":1,"b":"Mid-High","n":3,"k":3,"y":0,"sal":6658,"perf":10},{"d":"Sales","s":1,"b":"Mid-Low","n":5,"k":5,"y":1,"sal":9344,"perf":15},{"d":"Sales","s":2,"b":"High","n":10,"k":10,"y":0,"sal":26445,"perf":33},{"d":"Sales","s":2,"b":"Low","n":19,"k":19,"y":6,"sal":25975,"perf":60},{"d":"Sales","s":2,"b":"Mid-High","n":18,"k":17,"y":3,"sal":40228,"perf":58},{"d":"Sales","s":2,"b":"Mid-Low","n":18,"k":18,"y":5,"sal":33011,"perf":63},{"d":"Sales","s":3,"b":"High","n":22,"k":22,"y":1,"sal":59805,"perf":70},{"d":"Sales","s":3,"b":"Low","n":31,"k":30,"y":5,"sal":42667,"perf":105},{"d":"Sales","s":3,"b":"Mid-High","n":46,"k":45,"y":7,"sal":101683,"perf":155},{"d":"Sales","s":3,"b":"Mid-Low","n":52,"k":52,"y":4,"sal":95298,"perf":172},{"d":"Sales","s":4,"b":"High","n":20,"k":19,"y":0,"sal":54989,"perf":62},{"d":"Sales","s":4,"b":"Low","n":38,"k":38,"y":1,"sal":49379,"perf":115},{"d":"Sales","s":4,"b":"Mid-High","n":41,"k":41,"y":4,"sal":91446,"perf":132},{"d":"Sales","s":4,"b":"Mid-Low","n":50,"k":49,"y":4,"sal":91250,"perf":164},{"d":"Sales","s":5,"b":"High","n":5,"k":5,"y":0,"sal":13364,"perf":19},{"d":"Sales","s":5,"b":"Low","n":16,"k":16,"y":1,"sal":23157,"perf":50},{"d":"Sales","s":5,"b":"Mid-High","n":14,"k":14,"y":0,"sal":30775,"perf":51},{"d":"Sales","s":5,"b":"Mid-Low","n":20,"k":19,"y":2,"sal":36783,"perf":67},{"d":"Unknown","s":1,"b":"Mid-High","n":1,"k":1,"y":0,"sal":2321,"perf":5},{"d":"Unknown","s":2,"b":"High","n":1,"k":1,"y":0,"sal":3388,"perf":4},{"d":"Unknown","s":2,"b":"Low","n":2,"k":2,"y":1,"sal":2774,"perf":7},{"d":"Unknown","s":2,"b":"Mid-Low","n":3,"k":2,"y":0,"sal":5330,"perf":7},{"d":"Unknown","s":3,"b":"High","n":1,"k":1,"y":0,"sal":2532,"perf":3},{"d":"Unknown","s":3,"b":"Low","n":7,"k":7,"y":3,"sal":10280,"perf":22},{"d":"Unknown","s":3,"b":"Mid-High","n":5,"k":5,"y":1,"sal":11433,"perf":15},{"d":"Unknown","s":3,"b":"Mid-Low","n":5,"k":5,"y":0,"sal":9083,"perf":18},{"d":"Unknown","s":4,"b":"High","n":2,"k":2,"y":0,"sal":5740,"perf":8},{"d":"Unknown","s":4,"b":"Low","n":2,"k":2,"y":0,"sal":2043,"perf":8},{"d":"Unknown","s":4,"b":"Mid-High","n":1,"k":1,"y":0,"sal":2044,"perf":3},{"d":"Unknown","s":4,"b":"Mid-Low","n":1,"k":1,"y":0,"sal":1982,"perf":2},{"d":"Unknown","s":5,"b":"High","n":3,"k":3,"y":1,"sal":7694,"perf":10},{"d":"Unknown","s":5,"b":"Mid-High","n":2,"k":2,"y":0,"sal":4325,"perf":5}];
+const BANDS=["Low","Mid-Low","Mid-High","High"];
+const DEPTS=[...new Set(D.map(r=>r.d))].sort();
+const fd=document.getElementById("fd"),fb=document.getElementById("fb");
+fd.innerHTML='<option value="all">Hamısı</option>'+DEPTS.map(d=>`<option>${d}</option>`).join("");
+fb.innerHTML='<option value="all">Hamısı</option>'+BANDS.map(b=>`<option>${b}</option>`).join("");
+const sum=rows=>rows.reduce((a,r)=>({n:a.n+r.n,k:a.k+r.k,y:a.y+r.y,sal:a.sal+r.sal,perf:a.perf+r.perf,st:a.st+r.s*r.n}),{n:0,k:0,y:0,sal:0,perf:0,st:0});
+const rate=a=>a.k?100*a.y/a.k:0;
+const group=(rows,key)=>{const m={};rows.forEach(r=>(m[r[key]]=m[r[key]]||[]).push(r));return m};
+function bars(id,items,max,ref){
+  document.getElementById(id).innerHTML=items.map(i=>`<div class="r${i.on?" on":""}"><span class="l">${i.l}</span><div class="t"><div class="b${i.hi?" hi":""}" style="width:${Math.max(i.v/max*100,0.5)}%"></div>${ref!=null?`<i class="m" style="left:${ref/max*100}%"></i>`:""}</div><span class="v">${i.x}</span></div>`).join("");
+}
+function render(){
+  const d=fd.value,b=fb.value;
+  const sel=r=>(d==="all"||r.d===d)&&(b==="all"||r.b===b);
+  const rows=D.filter(sel),A=sum(rows),ref=rate(A);
+  document.getElementById("kpis").innerHTML=[
+    [A.n.toLocaleString("az"),"işçi"],[ref.toFixed(1)+"%","attrition faizi"],
+    [A.n?Math.round(A.sal/A.n).toLocaleString("az")+" AZN":"-","orta maaş"],
+    [A.n?(A.st/A.n).toFixed(2):"-","orta məmnuniyyət (1–5)"],[A.n?(A.perf/A.n).toFixed(2):"-","orta performans (1–5)"]
+  ].map(k=>`<div class="card kpi"><b>${k[0]}</b><span>${k[1]}</span></div>`).join("");
+  document.getElementById("warn").textContent=A.n<100?`Diqqət: seçilmiş qrupda cəmi ${A.n} işçi var, nəticələr təsadüfi ola bilər.`:"";
+  const mx=Math.max(30,...[1,2,3,4,5].map(s=>rate(sum(rows.filter(r=>r.s===s)))));
+  bars("c1",[1,2,3,4,5].map(s=>{const a=sum(rows.filter(r=>r.s===s)),v=rate(a);return{l:"Məmnuniyyət "+s,v,x:`${v.toFixed(1)}% (${a.n})`,hi:v>ref*1.15}}),mx,ref);
+  const byD=group(D.filter(r=>b==="all"||r.b===b),"d"),allB=sum(D.filter(r=>b==="all"||r.b===b)),refD=rate(allB);
+  const dl=DEPTS.map(k=>{const a=sum(byD[k]||[]);return{k,a,v:rate(a)}}).sort((x,y)=>y.v-x.v);
+  bars("c2",dl.map(o=>({l:o.k,v:o.v,x:`${o.v.toFixed(1)}% (${o.a.n})`,hi:o.v>refD*1.15,on:o.k===d})),Math.max(20,...dl.map(o=>o.v)),refD);
+  const byB=group(D.filter(r=>d==="all"||r.d===d),"b"),refB=rate(sum(D.filter(r=>d==="all"||r.d===d)));
+  const bl=BANDS.map(k=>{const a=sum(byB[k]||[]);return{k,a,v:rate(a)}});
+  bars("c3",bl.map(o=>({l:o.k,v:o.v,x:`${o.v.toFixed(1)}% (${o.a.n})`,hi:o.v>refB*1.15,on:o.k===b})),Math.max(20,...bl.map(o=>o.v)),refB);
+  const sl=DEPTS.map(k=>{const a=sum(byD[k]||[]);return{k,a,v:a.n?a.sal/a.n:0}}).sort((x,y)=>y.v-x.v);
+  bars("c4",sl.map(o=>({l:o.k,v:o.v,x:Math.round(o.v).toLocaleString("az"),on:o.k===d})),Math.max(...sl.map(o=>o.v)),null);
+}
+bars("c5",[["Job_Satisfaction",-0.39],["Experience_Years",-0.14],["Performance_Rating",0.07],["Salary_AZN",-0.01],["Age",0.0]].map(c=>({l:c[0],v:Math.abs(c[1]),x:(c[1]>0?"+":"")+c[1].toFixed(2),hi:false})),0.4,null);
+fd.onchange=fb.onchange=render;render();
+</script></body></html>
